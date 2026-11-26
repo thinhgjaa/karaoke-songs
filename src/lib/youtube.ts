@@ -30,11 +30,15 @@ export function getYoutubeThumbnail(url: string): string | null {
  * để gợi ý tên bài hát sạch sẽ hơn.
  */
 export function cleanYoutubeSongTitle(rawTitle: string): string {
-  const cleaned = rawTitle
-    .replace(/\[[^\]]*\]/g, ' ')
-    .replace(/\([^)]*(?:karaoke|beat|tone|tông|nhạc sống|official|mv|video|lyrics|lời)[^)]*\)/gi, ' ')
-    .replace(/\b(?:karaoke|beat chuẩn|beat gốc|nhạc sống|tone nam|tone nữ|tông nam|tông nữ|official mv|lyrics video)\b/gi, ' ')
-    .split(/\s+[-|–—]\s+/)[0] ?? rawTitle
+  const cleaned =
+    rawTitle
+      .replace(/\[[^\]]*\]/g, ' ')
+      .replace(/\([^)]*(?:karaoke|beat|tone|tông|nhạc sống|official|mv|video|lyrics|lời)[^)]*\)/gi, ' ')
+      .replace(
+        /\b(?:karaoke|beat chuẩn|beat gốc|nhạc sống|tone nam|tone nữ|tông nam|tông nữ|official mv|lyrics video)\b/gi,
+        ' ',
+      )
+      .split(/\s+[-|–—]\s+/)[0] ?? rawTitle
 
   return capitalizeWords(cleaned || rawTitle)
 }

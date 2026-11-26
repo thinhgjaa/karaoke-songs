@@ -7,7 +7,6 @@ import StarRating from './StarRating'
 
 interface LyricsFullscreenProps {
   song: Song
-  initialDetails?: { lyrics: string; notes: string }
   onClose: () => void
 }
 
@@ -25,8 +24,8 @@ const FONT_CLASSES: Record<FontScale, string> = {
 const FONT_STORAGE_KEY = 'karaoke_lyrics_font_scale'
 const SPEEDS: ScrollSpeed[] = [0.5, 1, 1.5, 2]
 
-export default function LyricsFullscreen({ song, initialDetails, onClose }: LyricsFullscreenProps) {
-  const cached = initialDetails ?? getCachedSongDetails(song.id) ?? null
+export default function LyricsFullscreen({ song, onClose }: LyricsFullscreenProps) {
+  const cached = getCachedSongDetails(song.id) ?? null
   const [details, setDetails] = useState(cached)
   const [loading, setLoading] = useState(!cached)
   const [error, setError] = useState<string | null>(null)
@@ -64,9 +63,11 @@ export default function LyricsFullscreen({ song, initialDetails, onClose }: Lyri
         document.visibilityState === 'visible'
       ) {
         try {
-          sentinel = await (navigator as unknown as {
-            wakeLock: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> }
-          }).wakeLock.request('screen')
+          sentinel = await (
+            navigator as unknown as {
+              wakeLock: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> }
+            }
+          ).wakeLock.request('screen')
           if (active) setIsWakeLocked(true)
         } catch {
           if (active) setIsWakeLocked(false)
@@ -90,18 +91,13 @@ export default function LyricsFullscreen({ song, initialDetails, onClose }: Lyri
       active = false
       document.removeEventListener('visibilitychange', onVisibilityChange)
       if (sentinel) {
-        void sentinel.release().catch(() => { })
+        void sentinel.release().catch(() => {})
       }
       setIsWakeLocked(false)
     }
   }, [])
 
   useEffect(() => {
-    if (initialDetails) {
-      setDetails(initialDetails)
-      setLoading(false)
-      return
-    }
     const fromCache = getCachedSongDetails(song.id)
     if (fromCache) {
       setDetails(fromCache)
@@ -113,24 +109,21 @@ export default function LyricsFullscreen({ song, initialDetails, onClose }: Lyri
     setLoading(true)
     setError(null)
 
-    void fetchSongDetails(song.id)
+    fetchSongDetails(song.id)
       .then((data) => {
         if (!cancelled) setDetails(data)
       })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Không tải được lời bài hát.')
-        }
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Không tải được lời bài hát.')
       })
       .finally(() => {
-        if (!cancelled) setDetails(getCachedSongDetails(song.id) ?? null)
         if (!cancelled) setLoading(false)
       })
 
     return () => {
       cancelled = true
     }
-  }, [song.id, initialDetails])
+  }, [song.id])
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -197,134 +190,130 @@ export default function LyricsFullscreen({ song, initialDetails, onClose }: Lyri
       aria-modal="true"
       aria-labelledby="lyrics-fullscreen-title"
     >
-          <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-6 dark:border-white/10">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h2
-                  id="lyrics-fullscreen-title"
-                  className="truncate text-lg font-bold text-slate-900 sm:text-xl dark:text-white"
-                >
-                  {song.title}
-                </h2>
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-6 dark:border-white/10">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h2
+              id="lyrics-fullscreen-title"
+              className="truncate text-lg font-bold text-slate-900 sm:text-xl dark:text-white"
+            >
+              {song.title}
+            </h2>
             {isWakeLocked && (
-                  <span
-                    className="hidden shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 sm:inline-flex dark:bg-amber-500/10 dark:text-amber-300"
-                    title="Màn hình đang được giữ sáng liên tục (không bị tắt lúc hát)"
-                  >
-                    🔆 Luôn sáng
-                  </span>
-                )}
-              </div>
-              {artistNames && (
-                <p className="mt-0.5 truncate text-sm text-slate-500 dark:text-slate-400">{artistNames}</p>
-              )}
-            </div>
+              <span
+                className="hidden shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 sm:inline-flex dark:bg-amber-500/10 dark:text-amber-300"
+                title="Màn hình đang được giữ sáng liên tục (không bị tắt lúc hát)"
+              >
+                🔆 Luôn sáng
+              </span>
+            )}
+          </div>
+          {artistNames && <p className="mt-0.5 truncate text-sm text-slate-500 dark:text-slate-400">{artistNames}</p>}
+        </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    {videoId && (
-                      <button
-                        type="button"
-                        onClick={() => setShowVideo((v) => !v)}
-                        className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${showVideo
-                            ? 'bg-red-600 text-white shadow-sm hover:bg-red-700'
-                            : 'border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10'
-                          }`}
-                        title={showVideo ? 'Ẩn video YouTube' : 'Phát video YouTube ngay trên màn hình'}
-                      >
-                        {showVideo ? '🎬 Ẩn video' : '🎬 Nghe thử'}
-                      </button>
-                    )}
-
-                  {hasLyrics && (
-                    <>
-                      <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-white/5">
-                        <button
-                          type="button"
-                          onClick={() => changeFontScale(-1)}
-                          disabled={fontScale === 'sm'}
-                          title="Giảm cỡ chữ"
-                          className="rounded-md px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-white disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/10"
-                        >
-                          A-
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => changeFontScale(1)}
-                          disabled={fontScale === 'xl'}
-                          title="Tăng cỡ chữ"
-                          className="rounded-md px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-white disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/10"
-                        >
-                          A+
-                        </button>
-                      </div>
-
-                        <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-white/5">
-                          <button
-                            type="button"
-                            onClick={() => setAutoScroll((v) => !v)}
-                            className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${autoScroll
-                                ? 'bg-brand-500 text-white shadow-sm'
-                                : 'text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-white/10'
-                              }`}
-                          >
-                            {autoScroll ? '⏸ Dừng cuộn' : '▶ Tự cuộn'}
-                          </button>
-                          <select
-                            value={speed}
-                            onChange={(e) => setSpeed(Number(e.target.value) as ScrollSpeed)}
-                            aria-label="Tốc độ cuộn"
-                            className="rounded-md bg-transparent px-1.5 py-1 text-xs font-medium text-slate-600 outline-none dark:text-slate-300"
-                          >
-                            {SPEEDS.map((s) => (
-                              <option
-                                key={s}
-                                value={s}
-                                className="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100"
-                              >
-                                {s}x
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </>
+        <div className="flex flex-wrap items-center gap-2">
+          {videoId && (
+            <button
+              type="button"
+              onClick={() => setShowVideo((v) => !v)}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                showVideo
+                  ? 'bg-red-600 text-white shadow-sm hover:bg-red-700'
+                  : 'border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10'
+              }`}
+              title={showVideo ? 'Ẩn video YouTube' : 'Phát video YouTube ngay trên màn hình'}
+            >
+              {showVideo ? '🎬 Ẩn video' : '🎬 Nghe thử'}
+            </button>
           )}
 
-                      <div className="hidden sm:block">
-                        <StarRating value={song.rating} size="md" />
-                      </div>
+          {hasLyrics && (
+            <>
+              <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-white/5">
+                <button
+                  type="button"
+                  onClick={() => changeFontScale(-1)}
+                  disabled={fontScale === 'sm'}
+                  title="Giảm cỡ chữ"
+                  className="rounded-md px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-white disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/10"
+                >
+                  A-
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeFontScale(1)}
+                  disabled={fontScale === 'xl'}
+                  title="Tăng cỡ chữ"
+                  className="rounded-md px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-white disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/10"
+                >
+                  A+
+                </button>
+              </div>
 
-                      <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Đóng"
-                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-                      >
-                        Đóng
-                      </button>
-                    </div>
-                </header>
+              <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-white/5">
+                <button
+                  type="button"
+                  onClick={() => setAutoScroll((v) => !v)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                    autoScroll
+                      ? 'bg-brand-500 text-white shadow-sm'
+                      : 'text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-white/10'
+                  }`}
+                >
+                  {autoScroll ? '⏸ Dừng cuộn' : '▶ Tự cuộn'}
+                </button>
+                <select
+                  value={speed}
+                  onChange={(e) => setSpeed(Number(e.target.value) as ScrollSpeed)}
+                  aria-label="Tốc độ cuộn"
+                  className="rounded-md bg-transparent px-1.5 py-1 text-xs font-medium text-slate-600 outline-none dark:text-slate-300"
+                >
+                  {SPEEDS.map((s) => (
+                    <option key={s} value={s} className="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">
+                      {s}x
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
 
-              {/* 4. Phát video YouTube ngay trong màn hình lời bài hát (Picture-in-Page) */}
-              {showVideo && videoId && (
-                <div className="relative shrink-0 border-b border-slate-200 bg-slate-950 dark:border-white/10">
-                  <div className="mx-auto flex max-w-2xl flex-col items-center p-2 sm:p-3">
-                    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-lg ring-1 ring-white/10">
-                      <iframe
-                        src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
-                        title={`Phát video ${song.title}`}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowFullScreen
-                        className="h-full w-full border-0"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowVideo(false)}
-                      className="mt-1.5 text-xs text-slate-400 transition hover:text-white"
-                    >
-                      ✕ Thu gọn video
-                    </button>
-                  </div>
+          <div className="hidden sm:block">
+            <StarRating value={song.rating} size="md" />
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng"
+            className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+          >
+            Đóng
+          </button>
+        </div>
+      </header>
+
+      {/* 4. Phát video YouTube ngay trong màn hình lời bài hát (Picture-in-Page) */}
+      {showVideo && videoId && (
+        <div className="relative shrink-0 border-b border-slate-200 bg-slate-950 dark:border-white/10">
+          <div className="mx-auto flex max-w-2xl flex-col items-center p-2 sm:p-3">
+            <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-lg ring-1 ring-white/10">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
+                title={`Phát video ${song.title}`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                className="h-full w-full border-0"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowVideo(false)}
+              className="mt-1.5 text-xs text-slate-400 transition hover:text-white"
+            >
+              ✕ Thu gọn video
+            </button>
+          </div>
         </div>
       )}
 
@@ -340,19 +329,19 @@ export default function LyricsFullscreen({ song, initialDetails, onClose }: Lyri
           </div>
         )}
         {!loading && !error && hasLyrics && (
-                <p
-                  className={`mx-auto max-w-3xl whitespace-pre-wrap text-center text-slate-700 transition-all dark:text-slate-200 ${FONT_CLASSES[fontScale]}`}
-                >
-                  {details!.lyrics}
-                </p>
-              )}
-              {!loading && !error && !hasLyrics && (
-                <p className="text-center text-slate-500 dark:text-slate-400">Bài này chưa có lời bài hát.</p>
-              )}
-              <ScrollToTopButton containerRef={scrollContainerRef} />
-            </div>
+          <p
+            className={`mx-auto max-w-3xl whitespace-pre-wrap text-center text-slate-700 transition-all dark:text-slate-200 ${FONT_CLASSES[fontScale]}`}
+          >
+            {details!.lyrics}
+          </p>
+        )}
+        {!loading && !error && !hasLyrics && (
+          <p className="text-center text-slate-500 dark:text-slate-400">Bài này chưa có lời bài hát.</p>
+        )}
+        <ScrollToTopButton containerRef={scrollContainerRef} />
+      </div>
 
-            {song.youtube_url && (
+      {song.youtube_url && (
         <footer className="flex shrink-0 flex-wrap items-center justify-center gap-2.5 border-t border-slate-200 px-4 py-3 sm:px-6 dark:border-white/10">
           {videoId && (
             <button
@@ -363,7 +352,7 @@ export default function LyricsFullscreen({ song, initialDetails, onClose }: Lyri
               🎬 {showVideo ? 'Ẩn video trên màn hình' : 'Nghe thử tại đây'}
             </button>
           )}
-              < a
+          <a
             href={song.youtube_url}
             target="_blank"
             rel="noopener noreferrer"

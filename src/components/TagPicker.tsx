@@ -26,8 +26,7 @@ const accentClasses = {
   },
 }
 
-const fieldClass =
-  'border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900/60'
+const fieldClass = 'border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900/60'
 
 export default function TagPicker({ label, tags, selectedIds, onToggle, onCreate, accent }: TagPickerProps) {
   const [newName, setNewName] = useState('')
@@ -37,9 +36,7 @@ export default function TagPicker({ label, tags, selectedIds, onToggle, onCreate
   const classes = accentClasses[accent]
 
   // Tag đã chọn luôn hiện để còn bỏ chọn được, dù không khớp từ khóa lọc
-  const visibleTags = tags.filter(
-    (tag) => selectedIds.includes(tag.id) || matchesSearch(tag.name, filter),
-  )
+  const visibleTags = tags.filter((tag) => selectedIds.includes(tag.id) || matchesSearch(tag.name, filter))
 
   async function handleCreate() {
     const name = capitalizeWords(newName)
@@ -48,7 +45,8 @@ export default function TagPicker({ label, tags, selectedIds, onToggle, onCreate
 
     // Nếu tag đã tồn tại sẵn thì chọn luôn thay vì gọi API tạo trùng
     const existing = tags.find(
-      (t) => t.name.toLocaleLowerCase('vi') === name.toLocaleLowerCase('vi') ||
+      (t) =>
+        t.name.toLocaleLowerCase('vi') === name.toLocaleLowerCase('vi') ||
         normalizeVietnamese(t.name) === normalizeVietnamese(name),
     )
     if (existing) {
@@ -103,10 +101,11 @@ export default function TagPicker({ label, tags, selectedIds, onToggle, onCreate
               key={tag.id}
               type="button"
               onClick={() => onToggle(tag.id)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${active
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                active
                   ? classes.active
                   : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:text-white'
-                }`}
+              }`}
             >
               {tag.name}
             </button>

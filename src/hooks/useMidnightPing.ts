@@ -6,7 +6,9 @@ import { useEffect, useRef } from 'react'
  */
 export function useMidnightPing(onPing: () => void, enabled = true) {
   const onPingRef = useRef(onPing)
-  onPingRef.current = onPing
+  useEffect(() => {
+    onPingRef.current = onPing
+  })
 
   useEffect(() => {
     if (!enabled) return

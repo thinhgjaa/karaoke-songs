@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { fetchSongDetails } from '../lib/api'
+import { fetchSongDetails, newSongId } from '../lib/api'
 import { capitalizeWords, normalizeVietnamese } from '../lib/text'
 import type { Song, SongInput, Tag } from '../lib/types'
 import { fetchYoutubeTitle, getYoutubeVideoId } from '../lib/youtube'
@@ -15,7 +15,7 @@ interface SongFormModalProps {
   onCreateArtist: (name: string) => Promise<Tag>
   onCreateGenre: (name: string) => Promise<Tag>
   onCreateMood: (name: string) => Promise<Tag>
-  onSave: (input: SongInput) => Promise<void>
+  onSave: (id: string, input: SongInput) => Promise<void>
   onClose: () => void
 }
 
@@ -31,6 +31,8 @@ export default function SongFormModal({
   onSave,
   onClose,
 }: SongFormModalProps) {
+  // Bài mới: sinh id 1 lần khi mở form => bấm "Lưu" lại sau lỗi mạng không tạo bài trùng
+  const [songId] = useState(() => song?.id ?? newSongId())
   const [title, setTitle] = useState(song?.title ?? '')
   const [youtubeUrl, setYoutubeUrl] = useState(song?.youtube_url ?? '')
   const [lyrics, setLyrics] = useState(song?.lyrics ?? '')
@@ -49,9 +51,7 @@ export default function SongFormModal({
   const duplicateSong = useMemo(() => {
     const norm = normalizeVietnamese(title)
     if (!norm) return null
-    return existingSongs.find(
-      (s) => s.id !== song?.id && normalizeVietnamese(s.title) === norm,
-    ) ?? null
+    return existingSongs.find((s) => s.id !== song?.id && normalizeVietnamese(s.title) === norm) ?? null
   }, [title, existingSongs, song?.id])
 
   const hasValidYoutubeUrl = useMemo(() => Boolean(getYoutubeVideoId(youtubeUrl)), [youtubeUrl])
@@ -125,7 +125,7 @@ export default function SongFormModal({
     setSaving(true)
     setError(null)
     try {
-      await onSave({
+      await onSave(songId, {
         title: formattedTitle,
         youtube_url: youtubeUrl,
         lyrics,
@@ -166,10 +166,11 @@ export default function SongFormModal({
 
         <div className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="song-title" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
               Tên bài hát <span className="text-rose-500">*</span>
             </label>
             <input
+              id="song-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onBlur={() => setTitle((prev) => capitalizeWords(prev))}
@@ -214,7 +215,7 @@ export default function SongFormModal({
 
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+              <label htmlFor="song-youtube" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Link YouTube / beat karaoke
               </label>
               {hasValidYoutubeUrl && (
@@ -229,6 +230,7 @@ export default function SongFormModal({
               )}
             </div>
             <input
+              id="song-youtube"
               value={youtubeUrl}
               onChange={(e) => {
                 const nextUrl = e.target.value
@@ -244,8 +246,14 @@ export default function SongFormModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Lời bài hát</label>
+            <label
+              htmlFor="song-lyrics"
+              className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+            >
+              Lời bài hát
+            </label>
             <textarea
+              id="song-lyrics"
               value={lyrics}
               onChange={(e) => setLyrics(e.target.value)}
               rows={4}
@@ -256,10 +264,11 @@ export default function SongFormModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="song-notes" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
               Ghi chú riêng (tông giọng, đoạn hay…)
             </label>
             <textarea
+              id="song-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={2}

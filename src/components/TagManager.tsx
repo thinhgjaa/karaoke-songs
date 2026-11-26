@@ -220,45 +220,43 @@ export default function TagManager({ table, pageTitle, gradientWord, hint, accen
                   </>
                 ) : (
                   <>
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className={`inline-block rounded-full border px-3 py-1 text-sm ${badgeClass}`}>
-                          {tag.name}
-                        </span>
-                        {typeof tag.song_count === 'number' && (
-                          <span className="text-xs text-slate-400 dark:text-slate-500">
-                            {tag.song_count} bài
-                          </span>
-                        )}
-                        {sortField === 'time' && tag.created_at && (
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className={`inline-block rounded-full border px-3 py-1 text-sm ${badgeClass}`}>
+                        {tag.name}
+                      </span>
+                      {typeof tag.song_count === 'number' && (
+                        <span className="text-xs text-slate-400 dark:text-slate-500">{tag.song_count} bài</span>
+                      )}
+                      {sortField === 'time' && tag.created_at && (
                         <span className="text-xs text-slate-400">
                           · {new Date(tag.created_at).toLocaleDateString('vi-VN')}
                         </span>
-                        )}
-                      </div>
-                      <div className="ml-auto flex shrink-0 gap-1">
-                        <button
-                          onClick={() => {
-                            setEditingId(tag.id)
-                            setEditName(tag.name)
-                          }}
-                          className="rounded-lg px-2.5 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white"
-                        >
-                          Đổi tên
-                        </button>
-                        <button
-                          onClick={() => void handleDeleteTag(tag)}
-                          className="rounded-lg px-2.5 py-1 text-xs text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
-                        >
-                          Xóa
-                        </button>
-                      </div>
-                    </>
+                      )}
+                    </div>
+                    <div className="ml-auto flex shrink-0 gap-1">
+                      <button
+                        onClick={() => {
+                          setEditingId(tag.id)
+                          setEditName(tag.name)
+                        }}
+                        className="rounded-lg px-2.5 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white"
+                      >
+                        Đổi tên
+                      </button>
+                      <button
+                        onClick={() => void handleDeleteTag(tag)}
+                        className="rounded-lg px-2.5 py-1 text-xs text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  </>
                 )}
-                  </li>
+              </li>
             ))}
-              </ul>
-            )}
-          </section>
+          </ul>
+        )}
+      </section>
     </div>
   )
 }

@@ -1,9 +1,9 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
 
   /* Bảng màu tím kiểu ClickUp (#7B68EE) */
   --color-brand-50: #f4f2fe;
@@ -80,12 +80,7 @@ html.dark body {
 }
 
 .skeleton {
-  background: linear-gradient(
-    90deg,
-    rgb(15 23 42 / 0.05) 25%,
-    rgb(15 23 42 / 0.1) 50%,
-    rgb(15 23 42 / 0.05) 75%
-  );
+  background: linear-gradient(90deg, rgb(15 23 42 / 0.05) 25%, rgb(15 23 42 / 0.1) 50%, rgb(15 23 42 / 0.05) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
 }

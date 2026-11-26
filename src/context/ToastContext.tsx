@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
 export type ToastType = 'success' | 'error' | 'info'
 
@@ -40,11 +40,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }, 3200)
   }, [])
 
-  const value: ToastContextValue = {
-    success: (message) => push('success', message),
-    error: (message) => push('error', message),
-    info: (message) => push('info', message),
-  }
+  // Giữ nguyên tham chiếu giữa các lần render để component dùng toast không bị render lại thừa
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      success: (message) => push('success', message),
+      error: (message) => push('error', message),
+      info: (message) => push('info', message),
+    }),
+    [push],
+  )
 
   return (
     <ToastContext.Provider value={value}>

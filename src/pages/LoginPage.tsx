@@ -70,10 +70,7 @@ export default function LoginPage() {
             placeholder="ban@email.com"
           />
 
-          <label
-            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
-            htmlFor="password"
-          >
+          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300" htmlFor="password">
             Mật khẩu
           </label>
           <input

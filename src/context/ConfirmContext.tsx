@@ -35,7 +35,10 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     if (!pending) return
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') close(false)
+      if (e.key === 'Escape' && pending) {
+        pending.resolve(false)
+        setPending(null)
+      }
     }
 
     window.addEventListener('keydown', onKeyDown)
@@ -74,9 +77,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => close(true)}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold text-white transition ${
-                  pending.danger
-                    ? 'bg-rose-600 hover:bg-rose-700'
-                    : 'bg-brand-500 hover:bg-brand-600'
+                  pending.danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand-500 hover:bg-brand-600'
                 }`}
               >
                 {pending.confirmLabel ?? 'Xác nhận'}

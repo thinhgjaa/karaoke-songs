@@ -80,16 +80,13 @@ export function TagsProvider() {
     [artists, genres, moods],
   )
 
-  const createTagAndCache = useCallback(
-    async (table: TagTable, name: string) => {
-      const tag = await createTag(table, capitalizeWords(name))
-      setTableTags(table, setArtists, setGenres, setMoods, (prev) =>
-        [...prev, tag].sort((a, b) => a.name.localeCompare(b.name, 'vi')),
-      )
-      return tag
-    },
-    [],
-  )
+  const createTagAndCache = useCallback(async (table: TagTable, name: string) => {
+    const tag = await createTag(table, capitalizeWords(name))
+    setTableTags(table, setArtists, setGenres, setMoods, (prev) =>
+      [...prev, tag].sort((a, b) => a.name.localeCompare(b.name, 'vi')),
+    )
+    return tag
+  }, [])
 
   const renameTagAndCache = useCallback(async (table: TagTable, id: string, name: string) => {
     const formatted = capitalizeWords(name)

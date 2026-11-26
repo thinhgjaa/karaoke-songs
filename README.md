@@ -20,10 +20,10 @@ Web app cá nhân để lưu trữ và quản lý những bài hát karaoke yêu
 3. Bấm **Create new project** và chờ khoảng 2 phút.
 4. Lấy 2 giá trị cấu hình:
 
-| Giá trị | Lấy ở đâu trong Supabase Dashboard |
-|---|---|
-| `VITE_SUPABASE_URL` | **Project Settings** (icon bánh răng) → **Data API** → **Project URL** (dạng `https://xxxxx.supabase.co`) |
-| `VITE_SUPABASE_ANON_KEY` | **Project Settings** → **API Keys** → key **`anon` / `public`** |
+| Giá trị                  | Lấy ở đâu trong Supabase Dashboard                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`      | **Project Settings** (icon bánh răng) → **Data API** → **Project URL** (dạng `https://xxxxx.supabase.co`) |
+| `VITE_SUPABASE_ANON_KEY` | **Project Settings** → **API Keys** → key **`anon` / `public`**                                           |
 
 > ⚠️ **Tuyệt đối KHÔNG dùng key `service_role` / `secret` ở bất cứ đâu** — key đó bỏ qua mọi lớp bảo mật.
 
@@ -69,10 +69,10 @@ Mở `http://localhost:5173` → đăng nhập bằng email/mật khẩu tạo �
    - Vào repo trên GitHub → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
    - Tạo 2 secret với tên **chính xác** như sau:
 
-| Tên secret | Giá trị |
-|---|---|
-| `VITE_SUPABASE_URL` | Project URL lấy ở Bước 1 |
-| `VITE_SUPABASE_ANON_KEY` | anon key lấy ở Bước 1 |
+| Tên secret               | Giá trị                  |
+| ------------------------ | ------------------------ |
+| `VITE_SUPABASE_URL`      | Project URL lấy ở Bước 1 |
+| `VITE_SUPABASE_ANON_KEY` | anon key lấy ở Bước 1    |
 
 2. **Bật GitHub Pages**: repo → **Settings** → **Pages** → mục **Build and deployment** → **Source** chọn **GitHub Actions**.
 3. **Push code** lên nhánh `main`:
@@ -99,12 +99,12 @@ Vào **Authentication** → **URL Configuration**:
 
 ## Tóm tắt: giá trị nào lấy ở đâu, điền vào đâu
 
-| Giá trị | Lấy ở đâu | Điền vào đâu |
-|---|---|---|
-| `VITE_SUPABASE_URL` | Supabase → Project Settings → Data API → Project URL | File `.env` (local) và GitHub Secret cùng tên |
-| `VITE_SUPABASE_ANON_KEY` | Supabase → Project Settings → API Keys → key `anon`/`public` | File `.env` (local) và GitHub Secret cùng tên |
-| Email + mật khẩu đăng nhập | Tự tạo ở Supabase → Authentication → Users → Add user | Màn hình đăng nhập của app |
-| Tên repo GitHub | — | `base` trong `vite.config.ts` |
+| Giá trị                    | Lấy ở đâu                                                    | Điền vào đâu                                  |
+| -------------------------- | ------------------------------------------------------------ | --------------------------------------------- |
+| `VITE_SUPABASE_URL`        | Supabase → Project Settings → Data API → Project URL         | File `.env` (local) và GitHub Secret cùng tên |
+| `VITE_SUPABASE_ANON_KEY`   | Supabase → Project Settings → API Keys → key `anon`/`public` | File `.env` (local) và GitHub Secret cùng tên |
+| Email + mật khẩu đăng nhập | Tự tạo ở Supabase → Authentication → Users → Add user        | Màn hình đăng nhập của app                    |
+| Tên repo GitHub            | —                                                            | `base` trong `vite.config.ts`                 |
 
 ## Các lớp bảo mật đã áp dụng
 
