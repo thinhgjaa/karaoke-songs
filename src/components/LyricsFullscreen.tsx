@@ -7,6 +7,7 @@ import StarRating from './StarRating'
 
 interface LyricsFullscreenProps {
   song: Song
+  onMarkSung?: (song: Song) => void
   onClose: () => void
 }
 
@@ -24,7 +25,7 @@ const FONT_CLASSES: Record<FontScale, string> = {
 const FONT_STORAGE_KEY = 'karaoke_lyrics_font_scale'
 const SPEEDS: ScrollSpeed[] = [0.5, 1, 1.5, 2]
 
-export default function LyricsFullscreen({ song, onClose }: LyricsFullscreenProps) {
+export default function LyricsFullscreen({ song, onMarkSung, onClose }: LyricsFullscreenProps) {
   const cached = getCachedSongDetails(song.id) ?? null
   const [details, setDetails] = useState(cached)
   const [loading, setLoading] = useState(!cached)
@@ -281,6 +282,17 @@ export default function LyricsFullscreen({ song, onClose }: LyricsFullscreenProp
           <div className="hidden sm:block">
             <StarRating value={song.rating} size="md" />
           </div>
+
+          {onMarkSung && (
+            <button
+              type="button"
+              onClick={() => onMarkSung(song)}
+              title="Ghi nhận vừa hát bài này vào lịch sử hát"
+              className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+            >
+              ✓ Đã hát ({song.sung_count})
+            </button>
+          )}
 
           <button
             type="button"

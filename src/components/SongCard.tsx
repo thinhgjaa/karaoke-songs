@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from 'react'
 import type { FilterKey } from '../hooks/useSongFilters'
 import { fetchSongDetails, getCachedSongDetails } from '../lib/api'
+import { formatRelativeSungTime } from '../lib/songs'
 import type { Song } from '../lib/types'
 import { getYoutubeThumbnail } from '../lib/youtube'
 import StarRating from './StarRating'
@@ -12,6 +13,7 @@ interface SongCardProps {
   index: number
   inQueue?: boolean
   onToggleQueue?: (songId: string) => void
+  onMarkSung?: (song: Song) => void
   onRate?: (song: Song, rating: number) => void
   onToggleFilter?: (key: FilterKey, value: string) => void
   onOpenLyrics: (song: Song) => void
@@ -22,13 +24,13 @@ interface SongCardProps {
 /**
  * Card một bài hát. Mọi callback nhận `song`/`id` làm tham số để cha truyền vào
  * hàm ổn định (useCallback) => `memo` thực sự bỏ qua render lại khi không đổi.
- * Màn hình lời bài hát full màn hình do SongsPage quản lý (gọi `onOpenLyrics`).
  */
 function SongCard({
   song,
   index,
   inQueue = false,
   onToggleQueue,
+  onMarkSung,
   onRate,
   onToggleFilter,
   onOpenLyrics,
@@ -118,6 +120,11 @@ function SongCard({
                 ))}
               </div>
             )}
+            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+              {song.sung_count > 0
+                ? `🎤 Đã hát ${song.sung_count} lần · ${formatRelativeSungTime(song.last_sung_at)}`
+                : '🕰️ Chưa hát lần nào'}
+            </p>
           </div>
           <StarRating value={song.rating} onChange={onRate ? (rating) => onRate(song, rating) : undefined} />
         </div>
@@ -206,7 +213,7 @@ function SongCard({
           <button
             type="button"
             onClick={() => {
-              if (expanded) setDetailsError(null) // thu gọn rồi mở lại => thử tải lại nếu lỗi
+              if (expanded) setDetailsError(null)
               setExpanded((prev) => !prev)
             }}
             aria-expanded={expanded}
@@ -228,12 +235,22 @@ function SongCard({
               onClick={() => onToggleQueue(song.id)}
               className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                 inQueue
-                  ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300'
+                  ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-300'
                   : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white'
               }`}
               title={inQueue ? 'Bỏ khỏi danh sách chờ hát' : 'Thêm vào danh sách chờ hát hôm nay'}
             >
-              {inQueue ? '✓ Chờ hát' : '+ Chờ hát'}
+              {inQueue ? '⏳ Đang chờ' : '+ Chờ hát'}
+            </button>
+          )}
+          {onMarkSung && (
+            <button
+              type="button"
+              onClick={() => onMarkSung(song)}
+              className="rounded-lg px-2.5 py-1 text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/15"
+              title="Ghi nhận vừa hát bài này (+1 vào lịch sử hát)"
+            >
+              ✓ Đã hát
             </button>
           )}
           <div className="ml-auto flex gap-1">

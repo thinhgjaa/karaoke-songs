@@ -13,6 +13,8 @@ export interface Song {
   notes?: string
   rating: number
   is_duet: boolean
+  sung_count: number
+  last_sung_at: string | null
   created_at: string
   artists: Tag[]
   genres: Tag[]

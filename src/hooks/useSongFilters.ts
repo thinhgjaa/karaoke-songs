@@ -7,6 +7,9 @@ import type { Song } from '../lib/types'
 export const SORT_OPTIONS: { value: SongSort; label: string }[] = [
   { value: 'newest', label: 'Mới nhất' },
   { value: 'oldest', label: 'Cũ nhất' },
+  { value: 'most-sung', label: '🔥 Hát nhiều nhất' },
+  { value: 'least-recently-sung', label: '🕰️ Lâu rồi chưa hát' },
+  { value: 'recently-sung', label: '🕒 Mới hát gần đây' },
   { value: 'title-asc', label: 'Tên A → Z' },
   { value: 'title-desc', label: 'Tên Z → A' },
   { value: 'rating-desc', label: 'Sao cao → thấp' },

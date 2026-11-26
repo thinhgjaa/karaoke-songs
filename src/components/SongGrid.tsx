@@ -8,6 +8,7 @@ interface SongGridProps {
   loading: boolean
   queueIdSet: Set<string>
   onToggleQueue: (songId: string) => void
+  onMarkSung: (song: Song) => void
   onRate: (song: Song, rating: number) => void
   onToggleFilter: (key: FilterKey, value: string) => void
   onOpenLyrics: (song: Song) => void

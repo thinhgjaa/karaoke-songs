@@ -10,6 +10,8 @@ interface SongRow {
   youtube_url: string
   rating: number
   is_duet: boolean
+  sung_count?: number
+  last_sung_at?: string | null
   created_at: string
   artists: Tag[]
   genres: Tag[]
@@ -19,6 +21,9 @@ interface SongRow {
 type SongDetails = { lyrics: string; notes: string }
 
 const songListSelect =
+  'id, title, youtube_url, rating, is_duet, sung_count, last_sung_at, created_at, artists(id, name), genres(id, name), moods(id, name)'
+
+const songListSelectLegacy =
   'id, title, youtube_url, rating, is_duet, created_at, artists(id, name), genres(id, name), moods(id, name)'
 
 /** Bộ nhớ đệm chi tiết bài hát (lyrics & notes) để không phải tải lại nhiều lần */
@@ -29,12 +34,25 @@ export function getCachedSongDetails(id: string): SongDetails | undefined {
 }
 
 export async function fetchSongs(): Promise<Song[]> {
-  const { data, error } = await supabase.from('songs').select(songListSelect).order('created_at', { ascending: false })
+  let { data, error } = await supabase.from('songs').select(songListSelect).order('created_at', { ascending: false })
+
+  // Fallback nếu database chưa chạy migration 0005_singing_history.sql
+  if (error?.code === '42703') {
+    const legacy = await supabase.from('songs').select(songListSelectLegacy).order('created_at', { ascending: false })
+    data = legacy.data as typeof data
+    error = legacy.error
+  }
+
   if (error) throw error
   const rows = (data as SongRow[] | null) ?? []
   return rows.map((row) => {
     const cached = songDetailsCache.get(row.id)
-    return cached ? { ...row, ...cached } : row
+    const normalized: Song = {
+      ...row,
+      sung_count: row.sung_count ?? 0,
+      last_sung_at: row.last_sung_at ?? null,
+    }
+    return cached ? { ...normalized, ...cached } : normalized
   })
 }
 
@@ -126,6 +144,16 @@ export async function saveSong(id: string, input: SongInput): Promise<{ id: stri
   if (error) throw error
   songDetailsCache.set(id, { lyrics: input.lyrics, notes: input.notes })
   return data as { id: string; created_at: string }
+}
+
+/**
+ * Ghi nhận 1 lần hát bài này (tăng `sung_count`, cập nhật `last_sung_at` và lưu mốc lịch sử
+ * trong `song_performances` qua hàm RPC `record_song_sung`).
+ */
+export async function recordSongSung(id: string): Promise<{ sung_count: number; last_sung_at: string }> {
+  const { data, error } = await supabase.rpc('record_song_sung', { p_song_id: id })
+  if (error) throw error
+  return data as { sung_count: number; last_sung_at: string }
 }
 
 export async function updateSongRating(id: string, rating: number): Promise<void> {

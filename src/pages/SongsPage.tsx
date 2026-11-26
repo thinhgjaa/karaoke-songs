@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import LyricsFullscreen from '../components/LyricsFullscreen'
+import PartyModeModal from '../components/PartyModeModal'
 import QueuePanel from '../components/QueuePanel'
 import RandomSongModal from '../components/RandomSongModal'
 import SongFilters from '../components/SongFilters'
@@ -11,7 +12,7 @@ import { useToast } from '../context/ToastContext'
 import { useMidnightPing } from '../hooks/useMidnightPing'
 import { useSongFilters } from '../hooks/useSongFilters'
 import { useSongQueue } from '../hooks/useSongQueue'
-import { deleteSong, fetchSongs, saveSong, updateSongRating } from '../lib/api'
+import { deleteSong, fetchSongs, recordSongSung, saveSong, updateSongRating } from '../lib/api'
 import { songFromInput, syncSongTags } from '../lib/songs'
 import type { Song, SongInput } from '../lib/types'
 
@@ -26,8 +27,9 @@ export default function SongsPage() {
   const [error, setError] = useState<string | null>(null)
   const [modal, setModal] = useState<ModalState>({ open: false })
   const [randomSong, setRandomSong] = useState<Song | null>(null)
+  const [partyOpen, setPartyOpen] = useState(false)
   // Nơi DUY NHẤT mở màn hình lời bài hát full màn hình
-  const [lyricsSong, setLyricsSong] = useState<Song | null>(null)
+  const [lyricsSongId, setLyricsSongId] = useState<string | null>(null)
 
   // Đồng bộ tag trên card với cache tag: cập nhật tên mới, gỡ tag đã xóa
   const songs = useMemo(
@@ -35,7 +37,21 @@ export default function SongsPage() {
     [rawSongs, artists, genres, moods],
   )
 
-  const { queueIdSet, queuedSongs, toggleQueue, removeFromQueue, clearQueue } = useSongQueue(songs)
+  const lyricsSong = useMemo(
+    () => (lyricsSongId ? (songs.find((s) => s.id === lyricsSongId) ?? null) : null),
+    [lyricsSongId, songs],
+  )
+
+  const {
+    queueIdSet,
+    queuedSongs,
+    toggleQueue,
+    removeFromQueue,
+    moveInQueue,
+    moveToQueueIndex,
+    replaceQueue,
+    clearQueue,
+  } = useSongQueue(songs)
   const { filters, filtered, setFilter, toggleFilter, clearFilters, hasActiveFilters } = useSongFilters(songs)
 
   const loading = songsLoading || tagsLoading
@@ -67,17 +83,73 @@ export default function SongsPage() {
     setRandomSong(filtered[Math.floor(Math.random() * filtered.length)] ?? null)
   }, [filtered, toast])
 
+  const openLyrics = useCallback((song: Song) => setLyricsSongId(song.id), [])
+
+  const startPartyMode = useCallback(async () => {
+    if (queuedSongs.length > 0) {
+      setPartyOpen(true)
+      return
+    }
+    if (filtered.length === 0) {
+      toast.error('Chưa có bài hát nào để bật Party Mode.')
+      return
+    }
+    const batch = filtered.slice(0, 20)
+    const ok = await confirm({
+      title: 'Bật Party Mode cho TV',
+      message: `Danh sách chờ đang trống. Đưa ${batch.length} bài đang hiển thị vào hàng chờ và bắt đầu Party Mode ngay?`,
+      confirmLabel: 'Bắt đầu ngay',
+    })
+    if (!ok) return
+    replaceQueue(batch.map((s) => s.id))
+    setPartyOpen(true)
+  }, [queuedSongs.length, filtered, confirm, replaceQueue, toast])
+
   async function handleSave(id: string, input: SongInput) {
     const isEdit = modal.open && modal.song !== null
     const saved = await saveSong(id, input)
     setSongs((prev) => {
       const existing = prev.find((s) => s.id === id)
-      const next = songFromInput(id, existing?.created_at ?? saved.created_at, input, artists, genres, moods)
+      const next = songFromInput(id, existing?.created_at ?? saved.created_at, input, artists, genres, moods, existing)
       return existing ? prev.map((s) => (s.id === id ? next : s)) : [next, ...prev]
     })
     toast.success(`${isEdit ? 'Đã cập nhật' : 'Đã thêm'} "${input.title.trim()}"`)
     void refreshTags()
   }
+
+  /** Ghi nhận 1 lần hát vào lịch sử (cập nhật lạc quan + gỡ khỏi hàng chờ nếu có). */
+  const handleMarkSung = useCallback(
+    async (song: Song) => {
+      const prevCount = song.sung_count
+      const prevLast = song.last_sung_at
+      const optimisticNow = new Date().toISOString()
+
+      setSongs((prev) =>
+        prev.map((s) => (s.id === song.id ? { ...s, sung_count: s.sung_count + 1, last_sung_at: optimisticNow } : s)),
+      )
+      removeFromQueue(song.id)
+
+      try {
+        const res = await recordSongSung(song.id)
+        setSongs((prev) =>
+          prev.map((s) =>
+            s.id === song.id ? { ...s, sung_count: res.sung_count, last_sung_at: res.last_sung_at } : s,
+          ),
+        )
+        toast.success(`🎤 Đã ghi nhận hát "${song.title}" (lần thứ ${res.sung_count})`)
+      } catch (err) {
+        setSongs((prev) =>
+          prev.map((s) => (s.id === song.id ? { ...s, sung_count: prevCount, last_sung_at: prevLast } : s)),
+        )
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : 'Không lưu được lịch sử hát. Kiểm tra xem đã chạy migration 0005 chưa nhé.',
+        )
+      }
+    },
+    [removeFromQueue, toast],
+  )
 
   const handleRate = useCallback(
     async (song: Song, rating: number) => {
@@ -115,6 +187,7 @@ export default function SongsPage() {
     [confirm, removeFromQueue, toast, refreshTags],
   )
 
+  const handleMarkSungCard = useCallback((song: Song) => void handleMarkSung(song), [handleMarkSung])
   const handleRateCard = useCallback((song: Song, rating: number) => void handleRate(song, rating), [handleRate])
   const handleDeleteCard = useCallback((song: Song) => void handleDelete(song), [handleDelete])
   const openEdit = useCallback((song: Song) => setModal({ open: true, song }), [])
@@ -133,6 +206,15 @@ export default function SongsPage() {
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           <button
             type="button"
+            onClick={() => void startPartyMode()}
+            disabled={loading || (queuedSongs.length === 0 && filtered.length === 0)}
+            className="w-full rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-sm font-semibold text-brand-700 transition hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25"
+            title="Chế độ TV: phát lần lượt hàng chờ, video và lời song song"
+          >
+            📺 Party Mode{queuedSongs.length > 0 ? ` (${queuedSongs.length})` : ''}
+          </button>
+          <button
+            type="button"
             onClick={pickRandom}
             disabled={loading || filtered.length === 0}
             className="w-full rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
@@ -142,14 +224,23 @@ export default function SongsPage() {
           <button
             type="button"
             onClick={() => setModal({ open: true, song: null })}
-            className="w-full rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-500/30 transition hover:bg-brand-600 sm:w-auto"
+            className="col-span-2 w-full rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-500/30 transition hover:bg-brand-600 sm:col-auto sm:w-auto"
           >
             + Thêm bài hát
           </button>
         </div>
       </div>
 
-      <QueuePanel songs={queuedSongs} onOpenLyrics={setLyricsSong} onDone={removeFromQueue} onClear={clearQueue} />
+      <QueuePanel
+        songs={queuedSongs}
+        onStartParty={() => setPartyOpen(true)}
+        onOpenLyrics={openLyrics}
+        onMarkSung={handleMarkSungCard}
+        onRemove={removeFromQueue}
+        onMove={moveInQueue}
+        onMoveToIndex={moveToQueueIndex}
+        onClear={clearQueue}
+      />
 
       <SongFilters
         filters={filters}
@@ -173,9 +264,10 @@ export default function SongsPage() {
         loading={loading}
         queueIdSet={queueIdSet}
         onToggleQueue={toggleQueue}
+        onMarkSung={handleMarkSungCard}
         onRate={handleRateCard}
         onToggleFilter={toggleFilter}
-        onOpenLyrics={setLyricsSong}
+        onOpenLyrics={openLyrics}
         onEdit={openEdit}
         onDelete={handleDeleteCard}
       />
@@ -204,14 +296,27 @@ export default function SongsPage() {
           onToggleQueue={() => toggleQueue(randomSong.id)}
           onReroll={pickRandom}
           onOpenLyrics={() => {
-            setLyricsSong(randomSong)
+            openLyrics(randomSong)
             setRandomSong(null)
           }}
           onClose={() => setRandomSong(null)}
         />
       )}
 
-      {lyricsSong && <LyricsFullscreen song={lyricsSong} onClose={() => setLyricsSong(null)} />}
+      {lyricsSong && (
+        <LyricsFullscreen song={lyricsSong} onMarkSung={handleMarkSungCard} onClose={() => setLyricsSongId(null)} />
+      )}
+
+      {partyOpen && (
+        <PartyModeModal
+          queue={queuedSongs}
+          onCompleteSong={handleMarkSungCard}
+          onSkipSong={removeFromQueue}
+          onMoveInQueue={moveInQueue}
+          onMoveToQueueIndex={moveToQueueIndex}
+          onClose={() => setPartyOpen(false)}
+        />
+      )}
     </div>
   )
 }

@@ -33,7 +33,37 @@ export function useSongQueue(songs: Song[]) {
     setQueueIds((prev) => prev.filter((id) => id !== songId))
   }, [])
 
+  /** Đổi thứ tự bài trong hàng chờ (lên/xuống 1 bậc). */
+  const moveInQueue = useCallback((songId: string, delta: -1 | 1) => {
+    setQueueIds((prev) => {
+      const idx = prev.indexOf(songId)
+      const target = idx + delta
+      if (idx < 0 || target < 0 || target >= prev.length) return prev
+      const next = [...prev]
+      const current = next[idx]!
+      next[idx] = next[target]!
+      next[target] = current
+      return next
+    })
+  }, [])
+
+  /** Di chuyển bài hát tới vị trí bất kỳ (dùng cho kéo thả và nút "Ưu tiên lên đầu"). */
+  const moveToQueueIndex = useCallback((songId: string, targetIndex: number) => {
+    setQueueIds((prev) => {
+      const fromIndex = prev.indexOf(songId)
+      const clamped = Math.max(0, Math.min(prev.length - 1, targetIndex))
+      if (fromIndex < 0 || fromIndex === clamped) return prev
+      const next = [...prev]
+      const [moved] = next.splice(fromIndex, 1)
+      if (moved === undefined) return prev
+      next.splice(clamped, 0, moved)
+      return next
+    })
+  }, [])
+
   const clearQueue = useCallback(() => setQueueIds([]), [])
+
+  const replaceQueue = useCallback((ids: string[]) => setQueueIds(ids), [])
 
   const queueIdSet = useMemo(() => new Set(queueIds), [queueIds])
 
@@ -45,5 +75,14 @@ export function useSongQueue(songs: Song[]) {
     })
   }, [queueIds, songs])
 
-  return { queueIdSet, queuedSongs, toggleQueue, removeFromQueue, clearQueue }
+  return {
+    queueIdSet,
+    queuedSongs,
+    toggleQueue,
+    removeFromQueue,
+    moveInQueue,
+    moveToQueueIndex,
+    replaceQueue,
+    clearQueue,
+  }
 }
