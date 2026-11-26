@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -13,10 +13,9 @@ const navItems = [
 ] as const
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-    isActive
-      ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'
-      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white'
+  `flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition ${isActive
+    ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'
+    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white'
   }`
 
 function Logo({ size = 'md' }: { size?: 'md' | 'sm' }) {
@@ -204,19 +203,23 @@ function SidebarPanel({ onNavigate, showClose, onClose }: SidebarPanelProps) {
 }
 
 export default function Layout() {
-  const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
+  const [openOnPath, setOpenOnPath] = useState<string | null>(null)
+  const mobileOpen = openOnPath === location.pathname
+  const prevPathRef = useRef(location.pathname)
 
   useEffect(() => {
-    setMobileOpen(false)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (prevPathRef.current !== location.pathname) {
+      prevPathRef.current = location.pathname
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
   }, [location.pathname])
 
   useEffect(() => {
     if (!mobileOpen) return
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setMobileOpen(false)
+      if (e.key === 'Escape') setOpenOnPath(null)
     }
 
     document.body.style.overflow = 'hidden'
@@ -242,20 +245,18 @@ export default function Layout() {
         <button
           type="button"
           aria-label="Đóng menu"
-          onClick={() => setMobileOpen(false)}
-          className={`absolute inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity duration-300 ${
-            mobileOpen ? 'opacity-100' : 'opacity-0'
-          }`}
+          onClick={() => setOpenOnPath(null)}
+          className={`absolute inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity duration-300 ${mobileOpen ? 'opacity-100' : 'opacity-0'
+            }`}
         />
         <aside
-          className={`absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col border-r border-slate-200 bg-white shadow-2xl transition-transform duration-300 ease-out dark:border-white/10 dark:bg-slate-900 ${
-            mobileOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
+          className={`absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col border-r border-slate-200 bg-white shadow-2xl transition-transform duration-300 ease-out dark:border-white/10 dark:bg-slate-900 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
           role="dialog"
           aria-modal="true"
           aria-label="Menu điều hướng"
         >
-          <SidebarPanel showClose onClose={() => setMobileOpen(false)} onNavigate={() => setMobileOpen(false)} />
+          <SidebarPanel showClose onClose={() => setOpenOnPath(null)} onNavigate={() => setOpenOnPath(null)} />
         </aside>
       </div>
 
@@ -263,7 +264,10 @@ export default function Layout() {
       <div className="flex min-w-0 flex-1 flex-col md:pl-64">
         {/* Header mobile */}
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-white/10 dark:bg-slate-950/90 md:hidden">
-          <MenuButton open={mobileOpen} onClick={() => setMobileOpen((v) => !v)} />
+          <MenuButton
+            open={mobileOpen}
+            onClick={() => setOpenOnPath((prev) => (prev === location.pathname ? null : location.pathname))}
+          />
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <Logo size="sm" />
             <span className="truncate text-sm font-bold text-slate-900 dark:text-white">

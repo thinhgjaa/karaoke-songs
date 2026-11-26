@@ -15,6 +15,7 @@
     "react/jsx-key": "error",
     "react/react-in-jsx-scope": "off",
     "react/set-state-in-effect": "warn",
+    "react/iframe-missing-sandbox": "off",
     "react/refs": "error",
     "typescript/no-explicit-any": "warn",
     "no-unused-vars": "error",
